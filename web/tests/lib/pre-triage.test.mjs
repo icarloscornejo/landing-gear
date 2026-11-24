@@ -205,6 +205,9 @@ test("titles: off-target fields and stacks drop unless the title also names a pr
   assert.equal(reason("Senior Mechanical Design Engineer, AI Evaluation", "Remote"), "not engineering (AI gig)");
   assert.equal(reason("Machine Learning Engineer", "Remote"), "not a target role (machine learning engineer)");
   assert.equal(reason("AI/ML Engineer", "Remote"), "pass");
+  assert.equal(reason("Backend Engineer (Ruby), AI Engineering: AI Catalog", "Remote"), "stack outside profile (ruby)");
+  assert.equal(reason("Senior Full Stack Engineer (.NET/React) - AI Services", "Remote"), "stack outside profile (.net)");
+  assert.equal(reason("Senior Kotlin Android Developer (Java)", "Remote"), "pass");
   assert.equal(reason("Associate Applied (AI) Value Engineer (DACH)", undefined), "region in title (dach)");
   assert.equal(reason("Senior Java/Kotlin Android Developer", "Remote"), "pass");
   assert.equal(reason("Senior AI Engineer (Python/TypeScript)", "Remote"), "pass");

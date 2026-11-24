@@ -18,8 +18,11 @@ const KEEPS_BACKEND = /\b(android|kotlin|mobile|movil|ai|ia|llm|ml)\b/;
 // Fields that are never a mobile or AI engineering role, whatever else the title says.
 const OFF_FIELD = /\b(data engineer\w*|devops|sre|site reliability|salesforce|agentforce|sap|abap|cobol|game (developer|dev|engineer)|godot|unity|unreal|mechanical|electrical|hardware|embedded|firmware|robotics|gtm|testing engineer\w*|mlops|computer vision|(?<!ai[ /-])(machine learning|ml) engineer\w*|inference engineer\w*)\b/;
 // A stack outside the profile named in the title, out unless the title also names a profile one.
-const OFF_STACK = /\b(java|spring( boot)?|angular|\.net|dotnet|c#|php|ruby|rails|golang|wordpress|shopify)\b/;
-const KEEPS_STACK = /\b(android|kotlin|mobile|movil|ios|swift|flutter|react native|ai|ia|llm|ml|agentic)\b/;
+// Lookarounds, not \b: ".net" and "c#" start or end on a symbol, where \b never matches.
+const OFF_STACK = /(?<![a-z0-9])(java|spring( boot)?|angular|\.net|dotnet|c#|php|ruby|rails|golang|wordpress|shopify)(?![a-z0-9])/;
+// Only a mobile stack rescues an off-stack title: "AI" next to Ruby or .NET is still a Ruby or .NET job
+// (2026-11-24: "Backend Engineer (Ruby), AI Engineering", "Full Stack (.NET/React) - AI Services").
+const KEEPS_STACK = /\b(android|kotlin|mobile|movil|ios|swift|flutter|react native)\b/;
 
 // Not a job offer. A title written in the first person is a candidate's own post.
 const SELF_TITLE = /^(i am|i'm|im|i have|i've|i build|hire me|soy (un |una )?(desarrollador|programador|ingeniero)|busco (trabajo|empleo))\b/;
