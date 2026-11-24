@@ -53,7 +53,7 @@ test("2026-10-27 run: noise drops, each with its reason", () => {
     c13: /on the bench/, c14: /ofrece servicios/,
     c15: /location restricted \(Remote . UK & Europe\)/, c23: /location restricted \(Poland\)/,
     c19: /sin rol/, c22: /sin rol/,
-    d04: /bloqueado/, d07: /bloqueado/, d10: /CANDIDATES BASED IN USA/, d19: /not a target role/, d20: /bloqueado: India/,
+    d04: /bloqueado/, d07: /bloqueado/, d10: /CANDIDATES BASED IN USA/, d19: /not a target role|AI gig/, d20: /bloqueado: India/,
   };
   for (const [id, reason] of Object.entries(expected)) assert.match(reasonOf(id), reason, id);
   // The rest of the old discards stay out.

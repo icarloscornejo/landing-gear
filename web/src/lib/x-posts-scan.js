@@ -59,29 +59,46 @@
       try {
         const doc = win.document;
         if (isBlockedPage(doc)) return false;
-        if (doc.readyState === 'complete' && (doc.querySelector('article[data-testid="tweet"]') || /no results for/i.test(doc.body.innerText))) return true;
+        if (doc.readyState === 'complete' && (doc.querySelector(POST) || /no results for/i.test(doc.body.innerText))) return true;
       } catch { /* the window is still loading */ }
     }
     return false;
   }
 
-  // One post: author ("Name @handle"), its text as lines, and its own link (the status link that holds the
-  // post's time). A quoted post sits inside the article too; its text has its own tweetText, so only the
-  // first one, the post itself, is read.
+  // X (2026-11-24) dropped every data-testid and the <time> element: a post is now a bare <article>, the
+  // header reads "Name / @handle / age", the text sits in a block with a lang attribute, and the post's own
+  // link is the one /<handle>/status/<id> anchor (the other one ends in /analytics).
+  const POST = 'article';
+  const AGE = /^(\d+[smhd]|[A-Z][a-z]{2} \d{1,2}(, \d{4})?)$/;
+  const showMoreOf = (article) => {
+    const label = [...article.querySelectorAll('button, [role="button"], a, span')].find((element) => /^show more$/i.test((element.innerText || '').trim()));
+    return label ? (label.closest('button, [role="button"], a') || label) : null;
+  };
+
+  // One post: author ("Name @handle"), its text as lines, and its own link. A quoted post sits inside the
+  // article too; the first lang block is the post itself, so only that one is read.
   function readArticle(article) {
-    const name = article.querySelector('[data-testid="User-Name"]');
-    const author = name ? name.innerText.split('\n').filter((part) => part && part !== '·').slice(0, 2).join(' ') : '';
-    const textNode = article.querySelector('[data-testid="tweetText"]');
-    // X shows a link as "https://" and the rest on separate lines; its textContent is the whole link.
-    let text = textNode ? textNode.innerText : '';
-    if (textNode) for (const anchor of textNode.querySelectorAll('a')) if (anchor.innerText.includes('\n')) text = text.split(anchor.innerText).join(anchor.textContent);
-    // A post is often one long line: split it into sentences too, so the filter finds the role as its own line.
-    const lines = text.split(/\n|(?<=[.!?])\s+(?=[A-Z¿¡])/).map((line) => line.trim()).filter(Boolean);
-    const time = article.querySelector('a[href*="/status/"] time');
-    const href = time && time.closest('a') ? time.closest('a').getAttribute('href') : null;
-    const url = href && /^\/[A-Za-z0-9_]+\/status\/\d+$/.test(href) ? `https://x.com${href}` : null;
+    const parts = (article.innerText || '').split('\n').map((part) => part.trim()).filter(Boolean);
+    const handleLink = [...article.querySelectorAll('a[href]')].map((anchor) => anchor.getAttribute('href')).find((href) => /^\/[A-Za-z0-9_]+$/.test(href || ''));
+    const name = parts[0] && !parts[0].startsWith('@') ? parts[0] : '';
+    const author = [name, handleLink ? `@${handleLink.slice(1)}` : ''].filter(Boolean).join(' ');
+    const textNode = article.querySelector('[lang]');
+    let lines;
+    if (textNode) {
+      // X shows a link as "https://" and the rest on separate lines; its textContent is the whole link.
+      let text = textNode.innerText || '';
+      for (const anchor of textNode.querySelectorAll('a')) if (anchor.innerText.includes('\n')) text = text.split(anchor.innerText).join(anchor.textContent);
+      // A post is often one long line: split it into sentences too, so the filter finds the role as its own line.
+      lines = text.split(/\n|(?<=[.!?])\s+(?=[A-Z¿¡])/).map((line) => line.trim()).filter(Boolean);
+    } else {
+      // No lang block (an X "Article" post, for one): everything after the age line is the post.
+      const ageAt = parts.findIndex((part, index) => index >= 2 && AGE.test(part));
+      lines = parts.slice(ageAt >= 0 ? ageAt + 1 : 2);
+    }
+    const href = [...article.querySelectorAll('a[href]')].map((anchor) => anchor.getAttribute('href')).find((value) => /^\/[A-Za-z0-9_]+\/status\/\d+$/.test(value || ''));
+    const url = href ? `https://x.com${href}` : null;
     // A post longer than X shows ends with "Show more"; the full text is one click away on its own page.
-    const truncated = Boolean(article.querySelector('[data-testid="tweet-text-show-more-link"]'));
+    const truncated = Boolean(showMoreOf(article));
     return { author, lines, url, truncated };
   }
 
@@ -120,7 +137,7 @@
     const doc = win.document;
     const counts = { query, scrolls: 0, total: 0, repeated: 0, candidates: 0, duplicates: 0, noLink: 0, truncated: 0,
       seeker: 0, notHiring: 0, noRole: 0, offStack: 0, jobList: 0, blocked: 0, preTriage: 0 };
-    if (!doc.querySelector('article[data-testid="tweet"]')) return { counts: { ...counts, noResults: true }, candidates: [], discarded: [] };
+    if (!doc.querySelector(POST)) return { counts: { ...counts, noResults: true }, candidates: [], discarded: [] };
     const candidates = [];
     const discarded = [];
     const readHere = new Set();
@@ -144,11 +161,11 @@
     // then read. When it is a link to the post's own page instead, it is left alone (following it would take
     // the search window away) and the post stays marked truncated.
     async function expand(article) {
-      const more = article.querySelector('[data-testid="tweet-text-show-more-link"]');
+      const more = showMoreOf(article);
       if (!more || more.getAttribute('href')) return;
       await pause(300, 700);
       more.click();
-      for (let waited = 0; waited < 2500 && article.querySelector('[data-testid="tweet-text-show-more-link"]'); waited += 250) await sleep(250);
+      for (let waited = 0; waited < 2500 && showMoreOf(article); waited += 250) await sleep(250);
     }
 
     async function processPost(article) {
@@ -202,7 +219,7 @@
       }
     }
 
-    const unread = () => [...doc.querySelectorAll('article[data-testid="tweet"]')].filter((article) => {
+    const unread = () => [...doc.querySelectorAll(POST)].filter((article) => {
       const { author, lines, url } = readArticle(article);
       return !readHere.has(url || `${author}|${lines.join(' ').slice(0, 200)}`);
     });

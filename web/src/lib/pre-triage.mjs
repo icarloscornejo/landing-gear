@@ -11,12 +11,12 @@ import { fold, placesIn, readReach } from "./location-reach.mjs";
 const NOT_DEV = /\b(analista|analyst|product manager|project manager|program manager|product owner|scrum master|designer|disenador|product design|design lead|founders?|ceo|coo|cmo|cfo|sales|ventas|recruiter|reclutador|marketing|account (executive|manager)|customer (success|support)|soporte|intern|internship|pasantia|trainee|data scientist|writer|teacher|tutor|tester|qa|qe|quality (assurance|engineer\w*))\b/;
 const DEV = /(engineer|developer|desarrollador|programador|ingenier|architect|arquitect|\bdev\b|android|kotlin|java|mobile|movil|\bios\b|flutter|react native|\bai\b|\bia\b|\bml\b|llm|agentic|tech(nical)? lead)/;
 // AI data work sold as "AI" roles: not engineering (brief Hard DQ).
-const AI_GIG = /\b(data label(l)?ing|label(l)?ers?|annotat\w*|raters?|evaluators?|ai trainer|ai tutor|etiquetado de datos|anotador\w*|evaluador\w*|entrenador de ia)\b/;
+const AI_GIG = /\b(data label(l)?ing|label(l)?ers?|annotat\w*|raters?|evaluators?|ai trainer|ai tutor|etiquetado de datos|anotador\w*|evaluador\w*|entrenador de ia|ai (code )?evaluation|evaluation tasks?|ai coding (task|evaluation)|coding task|task creator|rlhf|part[- ]time|ai code review)\b/;
 // The engineer (2026-10-27): backend Java with no Android or AI work is out; backend Kotlin stays.
 const BACKEND = /\b(back ?-?end|server|servidor|api)\b/;
 const KEEPS_BACKEND = /\b(android|kotlin|mobile|movil|ai|ia|llm|ml)\b/;
 // Fields that are never a mobile or AI engineering role, whatever else the title says.
-const OFF_FIELD = /\b(data engineer\w*|devops|sre|site reliability|salesforce|agentforce|sap|abap|cobol|game (developer|dev|engineer)|godot|unity|unreal)\b/;
+const OFF_FIELD = /\b(data engineer\w*|devops|sre|site reliability|salesforce|agentforce|sap|abap|cobol|game (developer|dev|engineer)|godot|unity|unreal|mechanical|electrical|hardware|embedded|firmware|robotics|gtm|testing engineer\w*|mlops|computer vision|(?<!ai[ /-])(machine learning|ml) engineer\w*|inference engineer\w*)\b/;
 // A stack outside the profile named in the title, out unless the title also names a profile one.
 const OFF_STACK = /\b(java|spring( boot)?|angular|\.net|dotnet|c#|php|ruby|rails|golang|wordpress|shopify)\b/;
 const KEEPS_STACK = /\b(android|kotlin|mobile|movil|ios|swift|flutter|react native|ai|ia|llm|ml|agentic)\b/;
